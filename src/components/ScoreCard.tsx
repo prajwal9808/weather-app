@@ -1,73 +1,68 @@
+import { Info, Sparkles } from 'lucide-react';
 import type { SkyReport } from '../lib/derive';
-import { bandInfo, FACTOR_META } from '../lib/score';
+import { bandFor, bandInfo } from '../lib/score';
+import { ScoreGauge } from './ScoreGauge';
 
 interface ScoreCardProps {
   report: SkyReport;
-  bandColor: string;
+  onHowItWorks: () => void;
 }
 
-export default function ScoreCard({ report, bandColor }: ScoreCardProps) {
-  const { score, band, factorScores } = report;
-  const bandCfg = bandInfo(band);
-  const circumference = 264;
+export function ScoreCard({ report, onHowItWorks }: ScoreCardProps) {
+  const band = bandInfo(report.band);
 
   return (
-    <div className="score-card" style={{ '--score-color': bandColor } as React.CSSProperties}>
-      <div className="score-header">
-        <h2>Weather Credit Score</h2>
-        <p>A credit-score-inspired read on how suitable today&rsquo;s weather is for your plans.</p>
+    <aside className="score-card card" aria-label="SkyScore weather assessment">
+      <div className="card-head">
+        <span className="eyebrow">
+          <Sparkles size={13} aria-hidden="true" />
+          SkyScore
+        </span>
+        <button type="button" className="text-link" onClick={onHowItWorks}>
+          <Info size={14} aria-hidden="true" />
+          How it’s scored
+        </button>
       </div>
 
-      <div className="score-display">
-        <div className="score-circle">
-          <svg viewBox="0 0 100 100" className="score-svg">
-            <circle
-              className="score-track"
-              cx="50"
-              cy="50"
-              r="42"
-              stroke="rgba(255, 255, 255, 0.10)"
-              strokeWidth="10"
-              fill="none"
-            />
-            <circle
-              className="score-ring"
-              cx="50"
-              cy="50"
-              r="42"
-              stroke="var(--score-color)"
-              strokeWidth="10"
-              fill="none"
-              strokeDasharray={circumference}
-              strokeDashoffset={circumference * (1 - score / 100)}
-              strokeLinecap="round"
-              style={{ transition: 'stroke-dashoffset 0.6s ease' }}
-            />
-          </svg>
-          <div className="score-value">
-            <span className="score-number">{score}<span className="out-of">/100</span></span>
-          </div>
+      <ScoreGauge score={report.score} band={report.band} />
+
+      <div className="score-card__summary">
+        <div className="score-card__badge-row">
+          <span className={`band-badge tone-${report.band}`}>{report.bandLabel}</span>
+          <span className="score-card__range">
+            {band.min}–{band.max} · {band.blurb}
+          </span>
         </div>
-        <div className="score-detail">
-          <div className="score-band">{bandCfg.label}</div>
-          <div className="score-blurb">{bandCfg.blurb}</div>
-          <div className="score-verdict">{report.verdict}</div>
-        </div>
+        <h2 className="serif score-card__verdict">{report.verdict}</h2>
+        <p className="score-card__blurb">{report.summary}</p>
       </div>
 
-      <div className="factors">
-        {FACTOR_META.map((meta) => {
-          const factor = factorScores[meta.key];
-          return (
-            <div key={meta.key} className="factor-row">
-              <span className="label">
-                {meta.label} <span className="weight">{Math.round(meta.weight * 100)}%</span>
+      <div className="score-factors" aria-label="What shapes this score">
+        {report.factors.map((factor) => (
+          <div className="factor" key={factor.key} title={factor.description}>
+            <div className="factor__top">
+              <span className="factor__label">
+                {factor.label}
+                <span className="factor__weight">{Math.round(factor.weight * 100)}%</span>
               </span>
-              <span className="score">{factor}</span>
+              <span className="factor__score">{factor.score}</span>
             </div>
-          );
-        })}
+            <div
+              className="factor__bar"
+              role="meter"
+              aria-label={`${factor.label} factor`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={factor.score}
+            >
+              <span
+                className={`factor__fill tone-${bandFor(factor.score)}`}
+                style={{ width: `${Math.max(4, factor.score)}%` }}
+              />
+            </div>
+          </div>
+        ))}
       </div>
-    </div>
+    </aside>
   );
 }
