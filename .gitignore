@@ -1,0 +1,7 @@
+node_modules/
+dist/
+build/
+.DS_Thumbs
+Thumbs.db
+*.log
+.env
